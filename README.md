@@ -109,7 +109,7 @@ Measured in a 4-core cloud container with no graphics card.
 - Simulator alone, flat out: about 18,400 instructions a second.
 - In the page: held at 6,000 instructions a second, about 22 million card flips a second, so that Snake is playable. This keeps the worker about 45% busy.
 - Main thread script per frame: 0.1 ms, or 0.5 ms with a 4x slower processor.
-- Frames a second with software rendering: about 5 at 1440x900 and 18 on a 390x844 phone view.
+- Frames a second with software rendering: about 10 at 1440x900 and 14 on a 390x844 phone view, at one pixel per point.
 
 If a device cannot keep up, the page lowers its resolution and detail, and the crowd runs slower. The speed label shows the real rate.
 
