@@ -45,7 +45,7 @@ Counted from the netlist by `npm run census`.
 | Control | 90 | Decoding, jumps, write strobes, passing the beat along |
 | **Total** | **14,658** | |
 
-The bowl has 16,044 seats. The rest are visibly empty.
+The bowl has 16,012 seats. The rest are visibly empty.
 
 ## How it works
 
