@@ -1,10 +1,11 @@
 // The crowd lives here, away from the drawing thread.
 import { assemble } from './asm.js';
 import { buildComputer } from './computer.js';
-import { Machine } from './machine.js';
+import { Machine, mulberry } from './machine.js';
 import { OP } from './isa.js';
 import { chooseDirection, look } from './autopilot.js';
 
+let random = Math.random;
 let machine, nets, program, period;
 let autopilot = true, plannedFor = -1;
 let unread = false, queue = [];
@@ -24,7 +25,7 @@ function onBeat(m) {
 }
 
 function reboot() {
-  machine.powerOn();
+  machine.powerOn(random);
   queue = []; unread = false; plannedFor = -1;
   machine.setDirection(1);
 }
@@ -70,6 +71,7 @@ function frame({ ticks, budget, buffer }) {
 onmessage = ({ data }) => {
   switch (data.type) {
     case 'start': {
+      if (data.seed) random = mulberry(data.seed);
       program = assemble(data.source);
       const net = buildComputer(program.words, program.variables);
       machine = new Machine(net, data.beat);

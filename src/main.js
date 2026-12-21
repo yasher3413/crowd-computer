@@ -4,12 +4,15 @@ import { OPS } from './isa.js';
 import { seatPlan, seatName } from './seating.js';
 import { Renderer } from './renderer.js';
 import { Sound } from './sound.js';
+import { mulberry } from './machine.js';
 import { clamp, mix, ease, add, dot, cross, unit } from './math.js';
 
 const $ = (id) => document.getElementById(id);
 const options = new URLSearchParams(location.search);
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const say = (n) => Math.round(n).toLocaleString('en-GB');
+// ?seed=7 makes a visit repeatable. Without it every power on is different.
+const seed = +options.get('seed') || 0, random = seed ? mulberry(seed + 1) : Math.random;
 const FULL_IPS = 6000;      // "full speed": Snake takes about eight steps a second
 const SLOWEST = 2;          // reactions a second at the bottom of the slider
 const REVEAL = 9;
@@ -23,7 +26,7 @@ let shown;                                     // per drawing slot, eased card h
 let spare = null, owed = 0, waiting = false;
 let mode = 'intro', clock = 0, tps = 0, slider = 1;
 let latest = null, hit = false, drum = 0, lastBeats = 0;
-let picked = -1, playing = false, missing = 0;
+let focus = null, picked = -1, playing = false, missing = 0;
 let rates = { time: 0, ran: 0, instructions: 0, flips: 0, frames: 0 }, measured = { ips: 0, flips: 0, fps: 0, tps: 0 };
 
 function fail(message) { $('fail').hidden = false; $('fail').textContent = message; }
@@ -41,13 +44,13 @@ function homeView() {
   const tall = clamp((1.25 - aspect) / 0.7, 0, 1), fov = mix(0.56, 0.86, tall);
   const across = (width) => width / 2 / (Math.tan(fov / 2) * aspect);
   return {
-    at: [0, mix(6, 13, tall), mix(-15, -42, tall)], yaw: 0, pitch: mix(0.5, 0.42, tall), fov,
-    dist: mix(Math.max(122, across(118)), across(47), tall),
+    at: [0, mix(9, 7, tall), mix(-20, -42, tall)], yaw: 0, pitch: mix(0.4, 0.42, tall), fov,
+    dist: mix(Math.max(162, across(156)), across(47), tall),
   };
 }
 function openingView() {
   const tall = innerWidth < innerHeight;
-  return { at: headOf(plan.star, tall ? 1.15 : 1.2), yaw: facing(plan.star) - 0.1, pitch: 0.1, dist: tall ? 5.6 : 4.3, fov: 0.56 };
+  return { at: headOf(plan.star, tall ? 1.15 : 1.2), yaw: facing(plan.star) - 0.1, pitch: 0.1, dist: tall ? 5.2 : 3.7, fov: 0.56 };
 }
 const snapshot = () => ({ at: [...cam.at], yaw: cam.yaw, pitch: cam.pitch, dist: cam.dist, fov: cam.fov });
 function flyTo(to, seconds = 1.6) {
@@ -86,7 +89,7 @@ function moveCamera(dt) {
 
 // ---------------------------------------------------------------- frame
 const rateOf = (v) => SLOWEST * (FULL_IPS * period / SLOWEST) ** v;
-function advance(dt) {
+function advance(dt, draw = true) {
   clock += dt;
   if (mode === 'intro') {
     // Slow enough to see one card, then faster and faster.
@@ -107,12 +110,13 @@ function advance(dt) {
   }
 
   // Arms take a moment to move. At speed each card shows how busy it is.
-  const k = calm.matches ? 1 : 1 - Math.exp(-dt / 0.07), { gateOf, up, gone } = view;
+  const k = calm.matches ? 1 : 1 - Math.exp(-dt / 0.07), { gateOf, now, gone } = view;
   for (let i = 0; i < shown.length; i++) {
     const g = gateOf[i];
-    if (g < 0) continue;
-    shown[i] += (target[g] - shown[i]) * k;
-    up[i] = shown[i] + 0.5;
+    if (g >= 0) { shown[i] += (target[g] - shown[i]) * k; now[2 * i] = shown[i] + 0.5; }
+    // While someone is picked, everyone they have nothing to do with fades.
+    const fade = focus && !focus.has(g) ? 255 : 0, was = now[2 * i + 1];
+    if (was !== fade) now[2 * i + 1] = calm.matches ? fade : was < fade ? Math.min(fade, was + 14) : Math.max(fade, was - 14);
   }
   for (const [g, since] of away) {
     const i = view.slotOf[plan.seatOf[g]], v = calm.matches ? 255 : clamp((clock - since) / 1.8 * 255, 1, 255) | 0;
@@ -121,7 +125,7 @@ function advance(dt) {
   const beat = latest ? (tps > 25 * period ? 0.5 + 0.5 * Math.sin(clock * 30) : latest.drum) : 0;
   drum += (beat - drum) * (1 - Math.exp(-dt / 0.04));
   moveCamera(dt);
-  view.draw(cam, drum);
+  if (draw) view.draw(cam, drum);
 
   rates.time += dt; rates.frames++;
   if (rates.time >= 0.5) {
@@ -239,8 +243,8 @@ function showSpeed() {
   $('speedText').textContent = behind ? `${say(measured.ips)} instructions a second` : ips < 1 ? (tps < 2.5 ? 'One reaction at a time' : `${say(tps)} reactions a second`) : ips < 1.5 ? '1 instruction a second' : `${say(ips)} instructions a second`;
 }
 function showStats() {
-  $('stats').textContent = `${say(measured.ips)} instructions a second\n${measured.flips > 2e6 ? `${(measured.flips / 1e6).toFixed(1)} million` : say(measured.flips)} card flips a second\n${say(measured.fps)} frames a second`;
-  if (mode === 'free') showSpeed();
+  $('stats').textContent = `${measured.ips < 2 ? `${say(measured.tps)} reactions` : `${say(measured.ips)} instructions`} a second\n${measured.flips > 2e6 ? `${(measured.flips / 1e6).toFixed(1)} million` : say(measured.flips)} card flips a second\n${say(measured.fps)} frames a second`;
+  if (mode === 'free') { showSpeed(); document.body.classList.toggle('near', cam.dist < 75); }
 }
 function explain(op, n) {
   const name = Object.keys(program.variables).find((k) => program.variables[k] === n), byte = `byte ${n & 127}${name ? ` (${name})` : ''}`;
@@ -272,7 +276,8 @@ function pick(g) {
   picked = g;
   document.body.classList.toggle('picked', g >= 0);
   $('person').hidden = g < 0;
-  if (g < 0) { view.setLines([]); return; }
+  if (g < 0) { focus = null; view.setLines([]); return; }
+  focus = new Set([g, net.a[g], net.b[g], ...watchersOf(g)]);
   showPerson();
   $('person').scrollTop = 0;
   const lines = [], me = headOf(g, 1.05), near = (x) => (x < EXTERNALS ? [0, 2.6, -0.4] : headOf(x, 1.05));
@@ -408,7 +413,7 @@ $('send100').onclick = (e) => {
   const here = [];
   for (let g = EXTERNALS; g < net.n; g++) if (!away.has(g)) here.push(g);
   const people = [];
-  while (people.length < 100 && here.length) people.push(...here.splice(Math.random() * here.length | 0, 1));
+  while (people.length < 100 && here.length) people.push(...here.splice(random() * here.length | 0, 1));
   worker.postMessage({ type: 'leave', people });
   e.currentTarget.blur();
 };
@@ -420,12 +425,12 @@ for (const b of document.querySelectorAll('#pad button')) b.addEventListener('po
 
 // ---------------------------------------------------------------- start
 Promise.all(['../programs/snake.asm', './beat.json'].map((u) => fetch(new URL(u, import.meta.url)).then((r) => { if (!r.ok) throw new Error(`${u} is missing`); return r; })))
-  .then(async ([asm, beat]) => worker.postMessage({ type: 'start', source: await asm.text(), beat: await beat.json() }))
+  .then(async ([asm, beat]) => worker.postMessage({ type: 'start', source: await asm.text(), beat: await beat.json(), seed }))
   .catch((e) => fail(`Could not load. ${e.message}`));
 
 // For tools: step the page one frame at a time, and look around.
 window.crowd = {
-  get state() { return { mode, clock, measured, latest, missing, picked, tps, triangles: view?.triangles, ratio, lite: view?.lite, star: plan?.star, playing }; },
-  step: async (dt) => { const reply = !waiting && owed + dt * tps >= 1 ? new Promise((ok) => { answered = ok; }) : null; advance(dt); await reply; answered = null; },
-  pick, press, find: (text) => net.job.findIndex((j) => j.includes(text)), net: () => net, cam, NET,
+  get state() { return { mode, clock, measured, latest: latest && { ...latest, buffer: undefined }, missing, picked, tps, triangles: view?.triangles, ratio, lite: view?.lite, star: plan?.star, playing }; },
+step: async (dt, draw) => { advance(dt, draw); if (waiting) await new Promise((ok) => { answered = ok; }); answered = null; },
+  pick, press, find: (text) => net.job.findIndex((j) => j.includes(text)), net: () => net, card: (g) => target[g], cam, NET,
 };

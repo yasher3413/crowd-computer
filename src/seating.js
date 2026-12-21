@@ -112,7 +112,7 @@ export function seatPlan(net, sections) {
   // The opening shot. Bit 0 of the program counter flips on every instruction.
   // Give that person a front seat with the two people they watch beside them.
   const star = net.nets.pc[0];
-  const front = pools.get('registers').filter((s) => s.r === 1).sort((p, q) => Math.abs(p.c) - Math.abs(q.c));
+  const front = pools.get('registers').filter((s) => s.r === 0).sort((p, q) => Math.abs(p.c) - Math.abs(q.c));
   const swap = (g, s) => {
     const old = seats[seatOf[g]], other = s.gate;
     old.gate = other; if (other >= 0) seatOf[other] = seatOf[g];

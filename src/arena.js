@@ -5,7 +5,7 @@ const hex = (h) => [(h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255
 export const COLOUR = {
   sky: hex(0xbfe0ea), grass: hex(0x6fae5c), stripe: hex(0x7ab866), line: hex(0xf4f1e4),
   track: hex(0xe3d3b4), concrete: hex(0xcfcabd), riser: hex(0xbab5a8), stair: hex(0xe4e0d4), wall: hex(0xdad5c7),
-  plaza: hex(0xd3dcc0), ground: hex(0xa9cf9b), navy: hex(0x14284b), cream: hex(0xf6f0dd), vermilion: hex(0xf0431f),
+  plaza: hex(0xd2e9ee), navy: hex(0x14284b), cream: hex(0xf6f0dd), vermilion: hex(0xf0431f),
 };
 const PASTEL = [0xf2b8a0, 0xf4d58a, 0xa9cfe6, 0xc3dba0, 0xe9c3d0, 0xf7f0dc].map(hex);
 
@@ -42,7 +42,6 @@ export function buildArena(plan) {
   const at = (f, u, back, y) => [f.cx + f.tx * u + f.nx * back, y, f.cz + f.tz * u + f.nz * back];
   // Inner outline, for the pitch surround.
   const inner = plan.facets.map((f) => at(f, -f.width / 2, 0, 0)).map((p) => [p[0], p[2]]);
-  s.ring(0, 0, 0, 900, -0.12, C.ground, 48);
   s.ring(0, 0, 0, 96, -0.08, C.plaza, 64);
   s.fan(inner, 0, C.track);
   // Pitch
@@ -101,7 +100,7 @@ export function buildArena(plan) {
       s.quad(p(-0.4, 0, top.y - 2), p(-0.4, 3, 0), p(-0.4, 0, 0), p(-0.4, 0, 0), C.riser);
       s.quad(p(0.4, 0, top.y - 2), p(0.4, 0, 0), p(0.4, 3, 0), p(0.4, 3, 0), C.riser);
       s.quad(p(0.4, 3, 0), p(-0.4, 3, 0), p(-0.4, 0, top.y - 2), p(0.4, 0, top.y - 2), C.concrete);
-      if (f.name === 'South') continue;
+      if (f.name === 'South' || Math.abs(u) < 10.5) continue; // leave room for the lettering
       const h = top.y + 4.6, k = 0.06;
       s.quad(p(-k, -0.2, top.y), p(k, -0.2, top.y), p(k, -0.2, h), p(-k, -0.2, h), C.cream);
       const col = PASTEL[(i + plan.facets.indexOf(f) * 2) % PASTEL.length];

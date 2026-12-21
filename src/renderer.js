@@ -5,7 +5,7 @@ import { rowAt, WALL } from './seating.js';
 import { mulberry } from './machine.js';
 import { perspective, lookAt, multiply, clamp, add } from './math.js';
 
-const SUN = [-0.42, 0.72, 0.55];
+const SUN = [-0.36, 0.72, 0.6];
 const hex = (h) => [h >> 16 & 255, h >> 8 & 255, h & 255];
 const SHIRTS = {
   screen: [0x14284b, 0x162c52, 0x122544], crew: [0x8fb9d9, 0x9cc4e0, 0x83aed0], memory: [0xf3cf8a, 0xf6daa2, 0xeec274],
@@ -20,7 +20,7 @@ uniform vec3 uSun; uniform vec3 uSky; uniform vec3 uEye;
 vec3 poster(vec3 c, vec3 n, vec3 world) {
   float d = dot(normalize(n), uSun);
   // Three flat tones, like three passes through the press.
-  c *= d > 0.42 ? vec3(1.0) : d > 0.02 ? vec3(0.91, 0.92, 0.95) : vec3(0.76, 0.79, 0.87);
+  c *= d > 0.42 ? vec3(1.0) : d > 0.02 ? vec3(0.93, 0.94, 0.96) : vec3(0.83, 0.85, 0.91);
   float far = clamp((distance(world, uEye) - 60.0) / 900.0, 0.0, 0.75);
   return mix(c, uSky, far);
 }`;
@@ -29,13 +29,14 @@ const PEOPLE_VS = `#version 300 es
 precision highp float;
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in vec2 aKind;
 layout(location=3) in vec4 iPos; layout(location=4) in vec4 iShirt; layout(location=5) in vec4 iSkin;
-layout(location=6) in vec4 iHair; layout(location=7) in vec4 iCard; layout(location=8) in float iUp; layout(location=9) in float iGone;
+layout(location=6) in vec4 iHair; layout(location=7) in vec4 iCard; layout(location=8) in vec2 iNow; layout(location=9) in float iGone;
 uniform mat4 uView; uniform vec3 uSunFlat;
 out vec3 vCol; out vec3 vNor; out vec3 vWorld;
 ${LIGHT}
 const vec3 SHOULDER = vec3(${SHOULDER.map((x) => x.toFixed(3))});
 vec2 turn(vec2 p, float a) { float c = cos(a), s = sin(a); return vec2(c * p.x - s * p.y, s * p.x + c * p.y); }
 void main() {
+  float iUp = iNow.x;
   int mat = int(aKind.x), part = int(aKind.y);
   vec3 p = aPos, n = aNor;
   float tall = 0.94 + iShirt.a * 0.12;
@@ -43,12 +44,12 @@ void main() {
   bool hide = part == 3 ? !gone && !empty : part == 2 ? empty : empty || iGone > 0.99;
   if (part == 1) {
     // Arms swing from the lap to straight overhead.
-    float a = mix(-0.62, 1.44, iUp);
+    float a = mix(-0.85, 1.44, iUp);
     vec3 q = p - SHOULDER;
     q.yz = turn(q.zy, a).yx; n.yz = turn(n.zy, a).yx;
     p = SHOULDER + q;
   } else if (part == 2) {
-    float a = mix(-0.62, 1.44, iUp), b = mix(1.18, -0.16, iUp), lift = mix(-0.16, ${(CARD_H / 2 - 0.04).toFixed(3)}, iUp);
+    float a = mix(-0.85, 1.44, iUp), b = mix(1.86, -0.16, iUp), lift = mix(-0.1, ${(CARD_H / 2 - 0.04).toFixed(3)}, iUp);
     vec3 hand = SHOULDER + vec3(0.0, sin(a) * 0.5, cos(a) * 0.5);
     if (gone) {
       // Nobody is holding it, so it stays propped on the seat as it was left.
@@ -72,8 +73,9 @@ void main() {
   vNor = vec3(c * n.x + s * n.z, n.y, -s * n.x + c * n.z);
   if (part == 4) vNor = vec3(0.0, 1.0, 0.0);
   vWorld = w;
-  vCol = mat == 0 ? iShirt.rgb : mat == 1 ? iSkin.rgb : mat == 2 ? iHair.rgb : mat == 3 ? mix(iShirt.rgb, vec3(0.16, 0.2, 0.33), 0.72)
+  vCol = mat == 0 ? iShirt.rgb : mat == 1 ? (part == 1 && iSkin.a < 0.5 ? iShirt.rgb : iSkin.rgb) : mat == 2 ? iHair.rgb : mat == 3 ? mix(iShirt.rgb, vec3(0.16, 0.2, 0.33), 0.72)
     : mat == 4 ? iCard.rgb : mat == 5 ? iShirt.rgb * 0.94 : mat == 6 ? vec3(0.62, 0.68, 0.7) : mat == 7 ? vec3(0.6, 0.6, 0.62) : vec3(0.11, 0.1, 0.13);
+  vCol = mix(vCol, vec3(0.86, 0.88, 0.86), iNow.y * 0.72);
   gl_Position = hide ? vec4(2.0, 2.0, 2.0, 1.0) : uView * vec4(w, 1.0);
 }`;
 const FLAT_FS = `#version 300 es
@@ -147,8 +149,8 @@ export class Renderer {
         f.set([s.x, s.y, s.z, Math.atan2(-face.nx, -face.nz)], k * 8);
         const sec = s.section, screen = sec === 'screen';
         u.set([...hex(pick(SHIRTS[sec])), random() * 255], k * 32 + 16);
-        u.set([...hex(pick(SKINS)), 255], k * 32 + 20);
-        // The screen crowd wears navy caps so that dark pixels read as dark.
+        u.set([...hex(pick(SKINS)), screen ? 0 : 255], k * 32 + 20);
+        // The screen crowd wears navy caps and long sleeves so that dark pixels read as dark.
         u.set([...hex(screen ? 0x10213f : pick(HAIRS)), 255], k * 32 + 24);
         u.set([...hex(CARDS[sec]), s.gate >= 0 ? 255 : 0], k * 32 + 28);
         k++;
@@ -156,12 +158,12 @@ export class Renderer {
       const c = lo.map((p, a) => (p + hi[a]) / 2);
       this.blocks.push({ first, count: k - first, c: [c[0], c[1] + 0.8, c[2]], r: Math.hypot(...hi.map((p, a) => p - lo[a])) / 2 + 1.6 });
     }
-    this.up = new Uint8Array(n);
+    this.now = new Uint8Array(n * 2);     // card height, how faded
     this.gone = new Uint8Array(n);
   }
 
   init() {
-    const gl = this.gl = this.canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
+    const gl = this.gl = this.canvas.getContext('webgl2', { antialias: !location.search.includes('noaa'), alpha: false, powerPreference: 'high-performance' });
     if (!gl) throw new Error('This page needs WebGL 2.');
     const program = (vs, fs) => {
       const p = gl.createProgram();
@@ -186,7 +188,7 @@ export class Renderer {
     const d = buildDrummer(); this.drummer = solid(d.body); this.stick = solid(d.stick);
 
     this.bFixed = buffer(new Uint8Array(this.fixed));
-    this.bUp = buffer(this.up, gl.DYNAMIC_DRAW);
+    this.bUp = buffer(this.now, gl.DYNAMIC_DRAW);
     this.bGone = buffer(this.gone, gl.DYNAMIC_DRAW);
     this.goneDirty = true;
     this.levels = [0, 1, 2].map((level) => {
@@ -215,7 +217,7 @@ export class Renderer {
     const signs = [
       rim(`SCREEN  ${say(counts.screen)}`, 0, 3.6),
       rim(`SCREEN CREW  ${say(counts.crew)}`, 1, 2.6), rim(`SCREEN CREW  ${say(counts.crew)}`, 7, 2.6),
-      rim(`MEMORY  ${say(counts.memory)}`, 2, 3), rim(`MEMORY  ${say(counts.memory)}`, 6, 3), rim(`MEMORY  ${say(counts.memory)}`, 4, 1.8),
+      rim(`MEMORY  ${say(counts.memory)}`, 2, 3), rim(`MEMORY  ${say(counts.memory)}`, 6, 3),
       wall(`PROGRAM  ${counts.program}`, 1, 0), wall(`ARITHMETIC  ${counts.arithmetic}`, 7, -8.6), wall(`REGISTERS  ${counts.registers}`, 7, 0), wall(`CONTROL  ${counts.control}`, 7, 8.8),
       wall('MEMORY', 2, 0), wall('MEMORY', 6, 0), wall('SCREEN', 0, 0),
     ];
@@ -291,7 +293,7 @@ export class Renderer {
     const P = this.pPeople;
     use(P);
     gl.uniform3f(P.u.uSunFlat, -SUN[0] / flat, 0, -SUN[2] / flat);
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.bUp); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.up);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.bUp); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.now);
     if (this.goneDirty) { gl.bindBuffer(gl.ARRAY_BUFFER, this.bGone); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.gone); this.goneDirty = false; }
     // Six planes from the view matrix.
     const planes = [];
@@ -318,7 +320,7 @@ export class Renderer {
         gl.bindBuffer(gl.ARRAY_BUFFER, this.bFixed);
         gl.vertexAttribPointer(3, 4, gl.FLOAT, false, 32, first * 32);
         for (let k = 0; k < 4; k++) gl.vertexAttribPointer(4 + k, 4, gl.UNSIGNED_BYTE, true, 32, first * 32 + 16 + k * 4);
-        gl.bindBuffer(gl.ARRAY_BUFFER, this.bUp); gl.vertexAttribPointer(8, 1, gl.UNSIGNED_BYTE, true, 1, first);
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.bUp); gl.vertexAttribPointer(8, 2, gl.UNSIGNED_BYTE, true, 2, first * 2);
         gl.bindBuffer(gl.ARRAY_BUFFER, this.bGone); gl.vertexAttribPointer(9, 1, gl.UNSIGNED_BYTE, true, 1, first);
         gl.drawArraysInstanced(gl.TRIANGLES, 0, L.n, count);
         this.triangles += L.n / 3 * count;
