@@ -99,3 +99,12 @@ test('the assembler rejects mistakes', () => {
   for (const bad of ['FOO 1', 'LDI', 'TAX 3', 'JMP nowhere', 'LDI 256', 'a: a: TAX', 'TAX\n'.repeat(257)]) assert.throws(() => assemble(bad));
   assert.deepEqual([...assemble('N = 3\nl: LDI N+1 ; hi\nJMP l\nADI -1').words.slice(0, 4)], [0x004, 0xa00, 0x5ff, 0xa00]);
 });
+
+test('the autopilot always answers, even when memory and screen are garbage', () => {
+  let s = 1; const r = () => (s = Math.imul(s, 48271) % 2147483647, Math.abs(s));
+  for (let k = 0; k < 4000; k++) {
+    const ram = Uint8Array.from({ length: 128 }, r), density = r() % 100;
+    const d = chooseDirection(look((i) => ram[i & 127], () => (r() % 100 < density ? 1 : 0), at));
+    assert.ok(Number.isInteger(d) && d >= 0 && d < 4, `answered ${d}`);
+  }
+});
