@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The crowd is the computer</title>
+<meta name="description" content="A stadium where every spectator is one NAND gate. Together they are an 8-bit computer, and it is running Snake.">
+<meta name="theme-color" content="#bfe0ea">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%2314284b'/%3E%3Cpath d='M3 3h10v3H6v4h7v3H3z' fill='%23f0431f'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="intro">
+<canvas id="view" aria-label="A stadium full of people holding up cards. The big stand shows a game of Snake."></canvas>
+
+<header id="title">
+  <h1>The crowd is the computer</h1>
+  <p><b id="headcount">Seating the crowd</b></p>
+</header>
+
+<p id="caption" aria-live="polite"></p>
+<button id="skip" type="button">Skip</button>
+
+<aside id="mind" aria-label="What the crowd is thinking">
+  <h2><button id="mindToggle" type="button" aria-expanded="true">What the crowd is thinking</button></h2>
+  <div id="mindBody">
+    <p id="ins"><b id="insName"></b><span id="insSay"></span></p>
+    <dl>
+      <div><dt>PC</dt><dd class="bits" id="bitsPc"></dd><dd class="num" id="numPc"></dd></div>
+      <div><dt>A</dt><dd class="bits" id="bitsA"></dd><dd class="num" id="numA"></dd></div>
+      <div><dt>X</dt><dd class="bits" id="bitsX"></dd><dd class="num" id="numX"></dd></div>
+    </dl>
+    <p id="stats"></p>
+  </div>
+</aside>
+
+<section id="person" hidden aria-label="Selected person">
+  <button id="close" type="button" aria-label="Close">×</button>
+  <p id="seat"></p>
+  <h2 id="job"></h2>
+  <p id="state"></p>
+  <h3>Watches</h3>
+  <div id="watches"></div>
+  <h3 id="watchedTitle">Watched by</h3>
+  <div id="watched"></div>
+  <button id="hotdog" class="act" type="button">Send for a hot dog</button>
+</section>
+
+<footer id="bar">
+  <div id="who"><span id="whoText"></span> <button id="auto" type="button" hidden>Autopilot</button></div>
+  <label id="speedBox"><span id="speedText">Speed</span><input id="speed" type="range" min="0" max="1000" value="1000" aria-label="Speed"></label>
+  <div id="acts">
+    <button id="send100" type="button">Send 100 for hot dogs</button>
+    <button id="back" type="button">Everyone back</button>
+    <button id="home" type="button">Whole stadium</button>
+    <button id="sound" type="button" aria-pressed="false">Sound off</button>
+  </div>
+</footer>
+
+<div id="pad" aria-label="Direction pad">
+  <button type="button" data-d="0" aria-label="Up"></button>
+  <button type="button" data-d="3" aria-label="Left"></button>
+  <button type="button" data-d="1" aria-label="Right"></button>
+  <button type="button" data-d="2" aria-label="Down"></button>
+</div>
+
+<p id="fail" hidden></p>
+<script>
+  if (location.protocol === 'file:') {
+    var f = document.getElementById('fail');
+    f.hidden = false; f.textContent = 'This page has to be served. Run "npm start" and open the address it prints.';
+  }
+</script>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
