@@ -1,0 +1,14 @@
+{
+  "name": "crowd-computer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A stadium where every spectator is one NAND gate, and together they run Snake.",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node tools/serve.js",
+    "test": "node --test --test-reporter=spec test/*.test.js",
+    "measure": "node tools/measure.js",
+    "census": "node tools/census.js"
+  }
+}
