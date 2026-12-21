@@ -19,3 +19,6 @@ export function multiply(a, b) {
   for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) o[c * 4 + r] = a[r] * b[c * 4] + a[r + 4] * b[c * 4 + 1] + a[r + 8] * b[c * 4 + 2] + a[r + 12] * b[c * 4 + 3];
   return o;
 }
+export function ortho(w, h, near, far) {
+  return [2 / w, 0, 0, 0, 0, 2 / h, 0, 0, 0, 0, 2 / (near - far), 0, 0, 0, (far + near) / (near - far), 1];
+}

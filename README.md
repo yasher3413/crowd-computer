@@ -96,6 +96,12 @@ Eight checks that drive the real page in Chromium: the reveal, takeover, inspect
 
 `npm run measure` measures settling again and rewrites the beat. `node tools/speed.js` reports the simulator's top speed.
 
+## The picture
+
+Raw WebGL2, no library. One low sun lights the bowl, and its shadows are drawn once into a depth texture. The same pass notes how much sun reaches each seat, so distant people are lit without looking anything up. People within a few metres are smooth and have faces, scarves and caps. Colours, lettering and the reasons for them are in [`DESIGN.md`](DESIGN.md).
+
+The lettering is [Anybody](https://github.com/Etcetera-Type-Co/Anybody) and [Archivo](https://github.com/Omnibus-Type/Archivo), both under the SIL Open Font License, kept in `fonts/`.
+
 ## Speed
 
 Measured in a 4-core cloud container with no graphics card.

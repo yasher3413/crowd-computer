@@ -78,12 +78,13 @@ export function seatPlan(net, sections) {
   }));
 
   // The processor sits in the lower corners either side of the screen.
-  fill(7, 0, TIER, -ALL, -11, 'arithmetic', 1000);
-  fill(7, 0, TIER, -8, 9, 'registers', 1000);
-  fill(7, 0, TIER, 12, ALL, 'control', 1000);
-  steps(7, 0, TIER, -9.5 * PITCH); steps(7, 0, TIER, 10.5 * PITCH);
+  // The registers are on the side the evening sun reaches, for the opening shot.
+  fill(1, 0, TIER, -ALL, -11, 'arithmetic', 1000);
+  fill(1, 0, TIER, -8, 9, 'registers', 1000);
+  fill(1, 0, TIER, 12, ALL, 'control', 1000);
+  steps(1, 0, TIER, -9.5 * PITCH); steps(1, 0, TIER, 10.5 * PITCH);
   steps(0, 0, SCREEN_ROWS, -19.95); steps(0, 0, SCREEN_ROWS, 19.95);
-  fill(1, 0, TIER, -ALL, ALL, 'program', 1000);
+  fill(7, 0, TIER, -ALL, ALL, 'program', 1000);
   fill(0, 0, SCREEN_ROWS, -ALL, -35, 'crew');
   fill(0, 0, SCREEN_ROWS, 35, ALL, 'crew');
   fill(7, TIER, FACETS[7][2], -ALL, ALL, 'crew');

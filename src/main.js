@@ -41,11 +41,11 @@ const facing = (gate) => { const f = plan.facets[plan.seats[plan.seatOf[gate]].f
 function homeView() {
   const aspect = innerWidth / innerHeight;
   // Wide screens see the whole bowl. Tall ones fill the width with the screen stand.
-  const tall = clamp((1.25 - aspect) / 0.7, 0, 1), fov = mix(0.56, 0.86, tall);
+  const tall = clamp((1.25 - aspect) / 0.7, 0, 1), fov = mix(0.6, 0.86, tall);
   const across = (width) => width / 2 / (Math.tan(fov / 2) * aspect);
   return {
-    at: [0, mix(9, 7, tall), mix(-20, -42, tall)], yaw: 0, pitch: mix(0.4, 0.42, tall), fov,
-    dist: mix(Math.max(156, across(150)), across(47), tall),
+    at: [0, mix(9, 7, tall), mix(-20, -42, tall)], yaw: 0, pitch: mix(0.33, 0.42, tall), fov,
+    dist: mix(Math.max(148, across(150)), across(47), tall),
   };
 }
 function openingView() {
@@ -200,13 +200,15 @@ worker.onmessage = ({ data }) => {
   }
 };
 
-function setUp(data) {
+async function setUp(data) {
   ({ net, program, period } = data);
   watch = watchers(net);
   plan = seatPlan(net, SECTIONS);
   const counts = Object.fromEntries(SECTIONS.map((s) => [s, 0]));
   for (let g = EXTERNALS; g < net.n; g++) counts[net.section[g]]++;
   target = new Uint8Array(net.n); away = new Map(); spare = new ArrayBuffer(net.n);
+  // The lettering in the stadium uses the same face as the page.
+  await document.fonts.load('800 40px Anybody', 'SCREEN 0').catch(() => {});
   try { view = new Renderer(canvas, plan, net, counts); } catch (e) { fail(e.message); return; }
   shown = new Float32Array(plan.seats.length);
   for (const id of ['bitsPc', 'bitsA', 'bitsX']) $(id).innerHTML = '<i></i>'.repeat(8);
@@ -232,7 +234,8 @@ function endIntro() {
 // ---------------------------------------------------------------- words
 function showCount() {
   const n = net.n - EXTERNALS;
-  $('headcount').textContent = missing ? `${say(missing)} of ${say(n)} people are getting hot dogs` : `${say(n)} people. Each one is a NAND gate.`;
+  $('headcount').textContent = missing ? `${say(missing)} of ${say(n)} people` : `${say(n)} people`;
+  $('headnote').textContent = missing ? `${missing === 1 ? 'is' : 'are'} getting hot dogs` : 'Each one is a NAND gate';
 }
 function showWho() {
   $('whoText').textContent = playing ? 'You are playing' : matchMedia('(pointer: coarse)').matches ? 'Autopilot. Swipe to take over' : 'Autopilot. Press an arrow key to play';
@@ -244,7 +247,7 @@ function showSpeed() {
 }
 function showStats() {
   $('stats').textContent = `${measured.ips < 2 ? `${say(measured.tps)} reactions` : `${say(measured.ips)} instructions`} a second\n${measured.flips > 2e6 ? `${(measured.flips / 1e6).toFixed(1)} million` : say(measured.flips)} card flips a second\n${say(measured.fps)} frames a second`;
-  if (mode === 'free') { showSpeed(); document.body.classList.toggle('near', cam.dist < 110); }
+  if (mode === 'free') showSpeed();
 }
 function explain(op, n) {
   const name = Object.keys(program.variables).find((k) => program.variables[k] === n), byte = `byte ${n & 127}${name ? ` (${name})` : ''}`;
@@ -283,11 +286,11 @@ function pick(g) {
   const lines = [], me = headOf(g, 1.05), near = (x) => (x < EXTERNALS ? [0, 2.6, -0.4] : headOf(x, 1.05));
   // Draw to everyone, up to a limit that still leaves the picture readable.
   const all = watchersOf(g), step = Math.max(1, all.length / 160);
-  for (let i = 0; i < all.length; i += step) lines.push({ from: me, to: near(all[i | 0]), colour: [0.88, 0.57, 0], width: all.length > 40 ? 1.2 * ratio : 2.2 * ratio });
-  for (const x of new Set([net.a[g], net.b[g]])) lines.push({ from: near(x), to: me, colour: [0.12, 0.37, 0.75], width: 3.2 * ratio });
+  for (let i = 0; i < all.length; i += step) lines.push({ from: me, to: near(all[i | 0]), colour: [1, 0.79, 0.12], width: all.length > 40 ? 1.2 * ratio : 2.2 * ratio });
+  for (const x of new Set([net.a[g], net.b[g]])) lines.push({ from: near(x), to: me, colour: [0.45, 0.86, 1], width: 3.2 * ratio });
   view.setLines(lines);
   atHome = false;
-  const narrow = innerWidth <= 760, f = facing(g), at = headOf(g, narrow ? -0.8 : 1.15);
+  const narrow = innerWidth <= 760, f = facing(g), at = headOf(g, narrow ? -0.35 : 1.15);
   // Leave room for the panel on the left.
   if (!narrow) { at[0] -= Math.cos(f) * 0.8; at[2] += Math.sin(f) * 0.8; }
   flyTo({ at, yaw: f + 0.32, pitch: 0.3, dist: narrow ? 9.5 : 6.4, fov: 0.6 }, 1.7);
@@ -403,7 +406,7 @@ canvas.addEventListener('wheel', (e) => {
 }, { passive: false });
 
 $('skip').onclick = endIntro;
-$('speed').oninput = () => { slider = $('speed').value / 1000; tps = rateOf(slider); measured.tps = 0; showSpeed(); };
+$('speed').oninput = () => { slider = $('speed').value / 1000; tps = rateOf(slider); measured.tps = 0; $('speedBox').style.setProperty('--at', slider); showSpeed(); };
 $('speed').onpointerup = () => $('speed').blur();
 $('auto').onclick = (e) => { playing = false; worker.postMessage({ type: 'autopilot', on: true }); showWho(); e.currentTarget.blur(); };
 $('close').onclick = () => { pick(-1); goHome(); };

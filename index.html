@@ -6,8 +6,9 @@
 <title>The crowd is the computer</title>
 <meta name="claude:search" content="An interactive 3D stadium where every spectator is one NAND gate. Together they form a working 8-bit computer that plays Snake on a giant card screen. Steer the snake, slow time down, click a person to see their job, or send people away and watch the computer crash.">
 <meta name="description" content="A stadium where every spectator is one NAND gate. Together they are an 8-bit computer, and it is running Snake.">
-<meta name="theme-color" content="#bfe0ea">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%2314284b'/%3E%3Cpath d='M3 3h10v3H6v4h7v3H3z' fill='%23f0431f'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#1c1552">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%231c1552'/%3E%3Cpath d='M3 3h10v3H6v4h7v3H3z' fill='%23ffb70a'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="intro">
@@ -15,7 +16,7 @@
 
 <header id="title">
   <h1>The crowd is the computer</h1>
-  <p><b id="headcount">Seating the crowd</b></p>
+  <p><b id="headcount">Seating the crowd</b> <span id="headnote"></span></p>
 </header>
 
 <p id="caption" aria-live="polite"></p>
@@ -35,7 +36,7 @@
 </aside>
 
 <section id="person" hidden aria-label="Selected person">
-  <button id="close" type="button" aria-label="Close">×</button>
+  <button id="close" type="button" aria-label="Close"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
   <p id="seat"></p>
   <h2 id="job"></h2>
   <p id="state"></p>
@@ -48,7 +49,7 @@
 
 <footer id="bar">
   <div id="who"><span id="whoText"></span> <button id="auto" type="button" hidden>Autopilot</button></div>
-  <label id="speedBox"><span id="speedText">Speed</span><input id="speed" type="range" min="0" max="1000" value="1000" aria-label="Speed"></label>
+  <label id="speedBox"><span id="speedText">Speed</span><span id="rail"><input id="speed" type="range" min="0" max="1000" value="1000" aria-label="Speed"></span></label>
   <div id="acts">
     <button id="send100" type="button">Send 100 for hot dogs</button>
     <button id="back" type="button">Everyone back</button>
