@@ -24,7 +24,13 @@ await Promise.all(Array.from({ length: LANES }, async (_, lane) => {
     const mine = i % LANES === lane;
     if (i === LEAVE - 12) await p.hover('#send100');
     if (i === LEAVE) await p.click('#send100');
-    if (i === LEAVE + 25) await p.mouse.move(900, 700);
+    if (i === LEAVE + 25) await p.mouse.move(900, 900);
+    // Move in on the screen before everyone leaves.
+    const t = Math.min(1, Math.max(0, (i / FPS - 11) / 2.6)), e = t * t * (3 - 2 * t);
+    if (t > 0) await p.evaluate((k) => {
+      const c = crowd.cam, from = (window.startCam ??= { at: [...c.at], dist: c.dist, pitch: c.pitch });
+      c.at = from.at.map((x, j) => x + ([0, 12, -44][j] - x) * k); c.dist = from.dist * (76 / from.dist) ** k; c.pitch = from.pitch + (0.36 - from.pitch) * k;
+    }, e);
     await p.evaluate(([dt, draw]) => crowd.step(dt, draw), [1 / FPS, mine]);
     if (!mine) continue;
     await p.evaluate(() => new Promise(requestAnimationFrame));

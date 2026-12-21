@@ -45,7 +45,9 @@ dt { width: 24px; font-weight: 700; }
 .num { font-variant-numeric: tabular-nums; width: 30px; text-align: right; }
 #stats { margin-top: 12px; padding-top: 10px; border-top: 1.5px solid var(--navy); font-variant-numeric: tabular-nums; white-space: pre-line; }
 
-#person { will-change: transform; left: 28px; top: 122px; width: 300px; max-height: calc(100% - 230px); overflow: auto; padding: 14px 16px 16px; }
+/* Not quite opaque on purpose: under a fully opaque panel some versions of
+   Chromium skip the wrong part of the canvas and leave a black band. */
+#person { background: rgb(246 240 221 / .995); left: 28px; top: 122px; width: 300px; max-height: calc(100% - 230px); overflow: auto; padding: 14px 16px 16px; }
 #close { position: absolute; right: 8px; top: 4px; font-size: 24px; width: 36px; height: 36px; }
 #seat { padding-right: 30px; }
 #job { font-size: 21px; line-height: 1.12; letter-spacing: -0.02em; margin: 6px 0 8px; }

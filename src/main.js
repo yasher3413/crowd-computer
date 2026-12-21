@@ -45,7 +45,7 @@ function homeView() {
   const across = (width) => width / 2 / (Math.tan(fov / 2) * aspect);
   return {
     at: [0, mix(9, 7, tall), mix(-20, -42, tall)], yaw: 0, pitch: mix(0.4, 0.42, tall), fov,
-    dist: mix(Math.max(162, across(156)), across(47), tall),
+    dist: mix(Math.max(156, across(150)), across(47), tall),
   };
 }
 function openingView() {
@@ -244,7 +244,7 @@ function showSpeed() {
 }
 function showStats() {
   $('stats').textContent = `${measured.ips < 2 ? `${say(measured.tps)} reactions` : `${say(measured.ips)} instructions`} a second\n${measured.flips > 2e6 ? `${(measured.flips / 1e6).toFixed(1)} million` : say(measured.flips)} card flips a second\n${say(measured.fps)} frames a second`;
-  if (mode === 'free') { showSpeed(); document.body.classList.toggle('near', cam.dist < 75); }
+  if (mode === 'free') { showSpeed(); document.body.classList.toggle('near', cam.dist < 110); }
 }
 function explain(op, n) {
   const name = Object.keys(program.variables).find((k) => program.variables[k] === n), byte = `byte ${n & 127}${name ? ` (${name})` : ''}`;
@@ -287,10 +287,10 @@ function pick(g) {
   for (const x of new Set([net.a[g], net.b[g]])) lines.push({ from: near(x), to: me, colour: [0.12, 0.37, 0.75], width: 3.2 * ratio });
   view.setLines(lines);
   atHome = false;
-  const narrow = innerWidth <= 760, f = facing(g), at = headOf(g, narrow ? 0.4 : 1.15);
+  const narrow = innerWidth <= 760, f = facing(g), at = headOf(g, narrow ? -0.8 : 1.15);
   // Leave room for the panel on the left.
   if (!narrow) { at[0] -= Math.cos(f) * 0.8; at[2] += Math.sin(f) * 0.8; }
-  flyTo({ at, yaw: f + 0.32, pitch: 0.3, dist: narrow ? 8.5 : 6.4, fov: 0.6 }, 1.7);
+  flyTo({ at, yaw: f + 0.32, pitch: 0.3, dist: narrow ? 9.5 : 6.4, fov: 0.6 }, 1.7);
 }
 function personButton(g) {
   if (g < EXTERNALS) { const p = document.createElement('p'); p.textContent = big(EXTERNAL_NAMES[g]); return p; }
